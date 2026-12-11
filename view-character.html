@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buff Squad 3D Character Rig Studio</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel-bg: rgba(13, 17, 23, 0.94);
+      --card-bg: #161b22;
+      --card-hover: #21262d;
+      --border: #30363d;
+      --gold: #d4af37;
+      --gold-glow: rgba(212, 175, 55, 0.35);
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at center, #151b23 0%, #080a0e 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar Roster */
+    #sidebar {
+      width: 320px;
+      min-width: 320px;
+      height: 100vh;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+    .sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.3);
+    }
+    .sidebar-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .sidebar-header p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .roster-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .roster-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .roster-card:hover {
+      background: var(--card-hover);
+      border-color: var(--gold);
+      transform: translateX(3px);
+    }
+    .roster-card.active {
+      background: rgba(212, 175, 55, 0.14);
+      border-color: var(--gold);
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+    .roster-card img {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .card-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .card-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .roster-card.active .card-name {
+      color: var(--gold);
+    }
+    .card-title {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Viewport Area */
+    #viewport-container {
+      flex: 1;
+      position: relative;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+      outline: none;
+    }
+
+    /* Top Overlay Header */
+    .top-bar {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .fighter-badge {
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      pointer-events: auto;
+    }
+    .fighter-badge h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--gold);
+    }
+    .fighter-badge p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--card-hover);
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .btn.active {
+      background: var(--gold);
+      color: #0b0e14;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #d4af37, #b8860b);
+      color: #0b0e14;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 12px var(--gold-glow);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #e5c158, #c9971c);
+      color: #000;
+      box-shadow: 0 6px 16px rgba(212, 175, 55, 0.5);
+    }
+
+    /* Floating Bottom Controls Dock */
+    .controls-dock {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 10;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .control-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .seg-control {
+      display: flex;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover {
+      color: var(--text);
+    }
+    .seg-btn.active {
+      background: var(--card-hover);
+      color: var(--gold);
+    }
+
+    /* Technical Specs Floating Card */
+    .specs-card {
+      position: absolute;
+      bottom: 24px;
+      left: 20px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+      z-index: 10;
+      pointer-events: none;
+      min-width: 170px;
+    }
+    .specs-card span {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* Instructions Floating Pill */
+    .hint-pill {
+      position: absolute;
+      bottom: 24px;
+      right: 20px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hint-pill kbd {
+      background: #21262d;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text);
+      font-family: monospace;
+      font-size: 10px;
+    }
+  
+    .roster-controls {
+      padding: 10px 12px 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .roster-search {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 7px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .roster-search:focus {
+      border-color: var(--gold);
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .filter-pill {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill:hover { color: var(--text); }
+    .filter-pill.active {
+      background: var(--card-hover);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .avatar-fallback {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 6px;
+      background: #21262d;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .hint-pill { pointer-events: none; }
+    @media (max-width: 1650px) {
+      .hint-pill { display: none; }
+      .specs-card { bottom: 92px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Sidebar Roster Selector -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h1>Buff Squad Roster</h1>
+      <p id="rosterCount">Inspecting all 224 rigged 3D characters.</p>
+    </div>
+    <div class="roster-controls">
+      <input id="rosterSearch" class="roster-search" type="search" placeholder="Search by name, id, or stage..." autocomplete="off">
+      <div class="filter-row" id="filterRow">
+        <button class="filter-pill active" data-group="all">All (224)</button>
+        <button class="filter-pill" data-group="fighters">Fighters (60)</button>
+        <button class="filter-pill" data-group="bosses">Bosses (36)</button>
+        <button class="filter-pill" data-group="regulars">Regulars (105)</button>
+        <button class="filter-pill" data-group="special">Special (23)</button>
+      </div>
+    </div>
+    <div class="roster-list" id="rosterList">
+      <!-- Populated via JavaScript -->
+    </div>
+  </aside>
+
+  <!-- Main Viewport Area -->
+  <main id="viewport-container">
+
+    <!-- Top Action Bar -->
+    <div class="top-bar">
+      <div class="fighter-badge" id="fighterBadge">
+        <h2 id="badgeName">Neon Mesh</h2>
+        <p id="badgeTitle">House · Fighter</p>
+      </div>
+      <div class="top-actions">
+        <a href="./?bodies=mesh" class="btn btn-primary" title="Launch the game with 3D rigged character meshes">
+          ⚔️ Play Buff Squad
+        </a>
+        <a href="./?bodies=mesh&lab=1" class="btn" title="Open the Feel Lab to scrub physics and animation frames">
+          🧪 Feel Lab
+        </a>
+        <a href="./" class="btn" title="Back to main title menu">
+          🏟️ Title Menu
+        </a>
+      </div>
+    </div>
+
+    <!-- 3D Model Viewer Canvas -->
+    <model-viewer
+      id="rigViewer"
+      src="models/characters/house-neon-mesh_rigged.glb"
+      alt="3D Rigged Character Mesh"
+      camera-controls
+      auto-rotate
+      rotation-per-second="25deg"
+      shadow-intensity="1.5"
+      shadow-softness="0.8"
+      exposure="1.1"
+      camera-orbit="0deg 78deg 3.5m"
+      field-of-view="32deg"
+      min-camera-orbit="auto auto 1.5m"
+      max-camera-orbit="auto auto 7m"
+      interaction-prompt="none"
+    >
+    </model-viewer>
+
+    <!-- Technical Specs HUD -->
+    <div class="specs-card" id="specsCard">
+      ID: <span id="specId">house-neon-mesh</span><br>
+      Rig: <span id="specRig">19 Bones (Modular)</span><br>
+      Parts: <span id="specParts">Torso, Headpiece, Arms, Legs</span><br>
+      Model: <span id="specType">Rigged GLB</span>
+    </div>
+
+    <!-- Bottom Controls Dock -->
+    <div class="controls-dock">
+
+      <!-- Model Type: Rigged vs Body -->
+      <div class="control-group">
+        <span class="control-label">Mesh</span>
+        <div class="seg-control">
+          <button class="seg-btn active" id="btnRigged" onclick="setModelType('rigged')">Rigged</button>
+          <button class="seg-btn" id="btnBody" onclick="setModelType('body')">Solid Body</button>
+        </div>
+      </div>
+
+      <div style="width: 1px; height: 24px; background: var(--border);"></div>
+
+      <!-- Spin & Turntable Control -->
+      <div class="control-group">
+        <span class="control-label">Spin</span>
+        <button class="btn active" id="btnAutoRotate" onclick="toggleAutoRotate()">
+          🔄 Auto-Spin
+        </button>
+      </div>
+
+      <div style="width: 1px; height: 24px; background: var(--border);"></div>
+
+      <!-- Camera Presets -->
+      <div class="control-group">
+        <span class="control-label">Camera</span>
+        <div class="seg-control">
+          <button class="seg-btn" onclick="setAngle('0deg 85deg 3.5m')">Front</button>
+          <button class="seg-btn" onclick="setAngle('45deg 80deg 3.5m')">3/4</button>
+          <button class="seg-btn" onclick="setAngle('90deg 85deg 3.5m')">Side</button>
+          <button class="seg-btn" onclick="setAngle('180deg 85deg 3.5m')">Back</button>
+        </div>
+      </div>
+
+      <div style="width: 1px; height: 24px; background: var(--border);"></div>
+
+      <!-- Reset -->
+      <button class="btn" onclick="resetView()" title="Reset Camera">
+        ⟲ Reset
+      </button>
+
+    </div>
+
+    <!-- Mouse & Gesture Hint -->
+    <div class="hint-pill">
+      <span><kbd>Left Click + Drag</kbd> Orbit / Spin</span>
+      <span><kbd>Right Click + Drag</kbd> Pan</span>
+      <span><kbd>Scroll Wheel</kbd> Zoom</span>
+    </div>
+
+  </main>
+
+  <script>
+    const ROSTER = [
+  {
+    "id": "house-neon-mesh",
+    "name": "Neon Mesh",
+    "title": "House · Fighter",
+    "tagline": "The floor is a dance floor, and so are you.",
+    "group": "fighters",
+    "portrait": "tex/characters/house-neon-mesh.jpg"
+  },
+  {
+    "id": "dnb-coroner",
+    "name": "Coroner",
+    "title": "Dnb-gabber · Fighter",
+    "tagline": "Counts you out, on the downbeat.",
+    "group": "fighters",
+    "portrait": "tex/characters/dnb-coroner.jpg"
+  },
+  {
+    "id": "dnb-riot",
+    "name": "Riot Gear",
+    "title": "Dnb-gabber · Fighter",
+    "tagline": "Dressed for the pit, not for the police.",
+    "group": "fighters",
+    "portrait": "tex/characters/dnb-riot.jpg"
+  },
+  {
+    "id": "dnb-sonic",
+    "name": "Sonic",
+    "title": "Dnb-gabber · Fighter",
+    "tagline": "The horn is a weapon and the beat is the aim.",
+    "group": "fighters",
+    "portrait": "tex/characters/dnb-sonic.jpg"
+  },
+  {
+    "id": "dnb-stomper",
+    "name": "Stomper",
+    "title": "Dnb-gabber · Fighter",
+    "tagline": "A hundred and eighty, and every step is a threat.",
+    "group": "fighters",
+    "portrait": "tex/characters/dnb-stomper.jpg"
+  },
+  {
+    "id": "dub-mechanic",
+    "name": "Night Mechanic",
+    "title": "Dubstep · Fighter",
+    "tagline": "Rebuilt the fryer, and it now drops a beat.",
+    "group": "fighters",
+    "portrait": "tex/characters/dub-mechanic.jpg"
+  },
+  {
+    "id": "dub-razor",
+    "name": "Razor Mesh",
+    "title": "Dubstep · Fighter",
+    "tagline": "Cut the air, and the air falls.",
+    "group": "fighters",
+    "portrait": "tex/characters/dub-razor.jpg"
+  },
+  {
+    "id": "dub-subwoofer",
+    "name": "Subwoofer",
+    "title": "Dubstep · Fighter",
+    "tagline": "Wears the speaker on his chest, and means it.",
+    "group": "fighters",
+    "portrait": "tex/characters/dub-subwoofer.jpg"
+  },
+  {
+    "id": "dub-welding",
+    "name": "Welding Goggles",
+    "title": "Dubstep · Fighter",
+    "tagline": "Down at 140, up at the ceiling.",
+    "group": "fighters",
+    "portrait": "tex/characters/dub-welding.jpg"
+  },
+  {
+    "id": "garage-cargo-camo",
+    "name": "Cargo Camo",
+    "title": "Uk-garage · Fighter",
+    "tagline": "Two-step, all night, up the high street.",
+    "group": "fighters",
+    "portrait": "tex/characters/garage-cargo-camo.jpg"
+  },
+  {
+    "id": "garage-denim",
+    "name": "Denim & Neon",
+    "title": "Uk-garage · Fighter",
+    "tagline": "The off-beat catch, caught.",
+    "group": "fighters",
+    "portrait": "tex/characters/garage-denim.jpg"
+  },
+  {
+    "id": "garage-hoodie",
+    "name": "Cascade Hoodie",
+    "title": "Uk-garage · Fighter",
+    "tagline": "The shuffle's answer.",
+    "group": "fighters",
+    "portrait": "tex/characters/garage-hoodie.jpg"
+  },
+  {
+    "id": "garage-track",
+    "name": "Late-Night Track",
+    "title": "Uk-garage · Fighter",
+    "tagline": "A red-eye special, and the fryer's still open.",
+    "group": "fighters",
+    "portrait": "tex/characters/garage-track.jpg"
+  },
+  {
+    "id": "gp-dub-squelch",
+    "name": "Dub Squelch",
+    "title": "Glitch-psydub · Fighter",
+    "tagline": "The sub wobbles; so does the floor.",
+    "group": "fighters",
+    "portrait": "tex/characters/gp-dub-squelch.jpg"
+  },
+  {
+    "id": "gp-rubber-bass",
+    "name": "Rubber Bass",
+    "title": "Glitch-psydub · Fighter",
+    "tagline": "Bounces back harder than it went in.",
+    "group": "fighters",
+    "portrait": "tex/characters/gp-rubber-bass.jpg"
+  },
+  {
+    "id": "gp-scratch-disc",
+    "name": "Scratch Disc",
+    "title": "Glitch-psydub · Fighter",
+    "tagline": "A groove that jumps, and so does the fist.",
+    "group": "fighters",
+    "portrait": "tex/characters/gp-scratch-disc.jpg"
+  },
+  {
+    "id": "gp-skip-stitch",
+    "name": "Skip Stitch",
+    "title": "Glitch-psydub · Fighter",
+    "tagline": "Never lands on the same beat twice.",
+    "group": "fighters",
+    "portrait": "tex/characters/gp-skip-stitch.jpg"
+  },
+  {
+    "id": "house-boiler-suit",
+    "name": "Boiler Suit",
+    "title": "House · Fighter",
+    "tagline": "Patched, pressed, and perfectly loud.",
+    "group": "fighters",
+    "portrait": "tex/characters/house-boiler-suit.jpg"
+  },
+  {
+    "id": "house-chrome-track",
+    "name": "Chrome Track",
+    "title": "House · Fighter",
+    "tagline": "Off the shelf and onto the floor.",
+    "group": "fighters",
+    "portrait": "tex/characters/house-chrome-track.jpg"
+  },
+  {
+    "id": "house-tie-dye",
+    "name": "Tie-Dye Hoodie",
+    "title": "House · Fighter",
+    "tagline": "Spirals that keep going all night.",
+    "group": "fighters",
+    "portrait": "tex/characters/house-tie-dye.jpg"
+  },
+  {
+    "id": "jungle-break",
+    "name": "Broken & Rebuilt",
+    "title": "Jungle · Fighter",
+    "tagline": "The break came apart, and so did they.",
+    "group": "fighters",
+    "portrait": "tex/characters/jungle-break.jpg"
+  },
+  {
+    "id": "jungle-runner",
+    "name": "Runner",
+    "title": "Jungle · Fighter",
+    "tagline": "Two hundred miles an hour, and it is all footwork.",
+    "group": "fighters",
+    "portrait": "tex/characters/jungle-runner.jpg"
+  },
+  {
+    "id": "jungle-sound",
+    "name": "Sound System",
+    "title": "Jungle · Fighter",
+    "tagline": "Carries the rig on his back, and the night in his chest.",
+    "group": "fighters",
+    "portrait": "tex/characters/jungle-sound.jpg"
+  },
+  {
+    "id": "jungle-tape",
+    "name": "Tape Machine",
+    "title": "Jungle · Fighter",
+    "tagline": "Rewinds while you are still falling.",
+    "group": "fighters",
+    "portrait": "tex/characters/jungle-tape.jpg"
+  },
+  {
+    "id": "ng-back-booth",
+    "name": "Back Booth",
+    "title": "Neo-grime · Fighter",
+    "tagline": "Takes the corner and the whole room.",
+    "group": "fighters",
+    "portrait": "tex/characters/ng-back-booth.jpg"
+  },
+  {
+    "id": "ng-lofi-wave",
+    "name": "Lo-Fi Wave",
+    "title": "Neo-grime · Fighter",
+    "tagline": "Recorded on a phone, mastered by the room.",
+    "group": "fighters",
+    "portrait": "tex/characters/ng-lofi-wave.jpg"
+  },
+  {
+    "id": "ng-reese-808",
+    "name": "Reese 808",
+    "title": "Neo-grime · Fighter",
+    "tagline": "One note, held until the plates rattle.",
+    "group": "fighters",
+    "portrait": "tex/characters/ng-reese-808.jpg"
+  },
+  {
+    "id": "ng-tape-hiss",
+    "name": "Tape Hiss",
+    "title": "Neo-grime · Fighter",
+    "tagline": "Static in the lyrics, static in the knuckles.",
+    "group": "fighters",
+    "portrait": "tex/characters/ng-tape-hiss.jpg"
+  },
+  {
+    "id": "ph-cold-hashbrown",
+    "name": "Cold Hashbrown",
+    "title": "Phonk · Fighter",
+    "tagline": "Cold hashbrown, hot cowbell.",
+    "group": "fighters",
+    "portrait": "tex/characters/ph-cold-hashbrown.jpg"
+  },
+  {
+    "id": "ph-cowbell-cutlery",
+    "name": "Cowbell Cutlery",
+    "title": "Phonk · Fighter",
+    "tagline": "Ring it louder than the kitchen.",
+    "group": "fighters",
+    "portrait": "tex/characters/ph-cowbell-cutlery.jpg"
+  },
+  {
+    "id": "ph-grease-trap-drift",
+    "name": "Grease-Trap Drift",
+    "title": "Phonk · Fighter",
+    "tagline": "Drift it, don't clean it.",
+    "group": "fighters",
+    "portrait": "tex/characters/ph-grease-trap-drift.jpg"
+  },
+  {
+    "id": "ph-manager-final",
+    "name": "Manager's Final",
+    "title": "Phonk · Fighter",
+    "tagline": "The manager's last order, on the grill.",
+    "group": "fighters",
+    "portrait": "tex/characters/ph-manager-final.jpg"
+  },
+  {
+    "id": "psy-crystalfly",
+    "name": "Crystal Fly",
+    "title": "Psytrance · Fighter",
+    "tagline": "The kick drum is a beetle the size of a piano.",
+    "group": "fighters",
+    "portrait": "tex/characters/psy-crystalfly.jpg"
+  },
+  {
+    "id": "psy-lowrider",
+    "name": "Low Rider",
+    "title": "Psytrance · Fighter",
+    "tagline": "Low enough to see the whole room's feet.",
+    "group": "fighters",
+    "portrait": "tex/characters/psy-lowrider.jpg"
+  },
+  {
+    "id": "psy-spiral",
+    "name": "Spiral",
+    "title": "Psytrance · Fighter",
+    "tagline": "UV paint, and the floor goes round.",
+    "group": "fighters",
+    "portrait": "tex/characters/psy-spiral.jpg"
+  },
+  {
+    "id": "psy-vortex",
+    "name": "Full-On",
+    "title": "Psytrance · Fighter",
+    "tagline": "The whole room in one long turn.",
+    "group": "fighters",
+    "portrait": "tex/characters/psy-vortex.jpg"
+  },
+  {
+    "id": "purple-gfunk-glide",
+    "name": "G-Funk Glide",
+    "title": "Purplesound · Fighter",
+    "tagline": "Portamento synth leads over a clean white-and-orchid Bristol bounce.",
+    "group": "fighters",
+    "portrait": "tex/characters/purple-gfunk-glide.jpg"
+  },
+  {
+    "id": "purple-honorable-titan",
+    "name": "Honorable Titan",
+    "title": "Purplesound · Fighter",
+    "tagline": "Baroque synth royalty with brass-and-chrome Bristol flair.",
+    "group": "fighters",
+    "portrait": "tex/characters/purple-honorable-titan.jpg"
+  },
+  {
+    "id": "purple-nebula-sub",
+    "name": "Nebula Sub",
+    "title": "Purplesound · Fighter",
+    "tagline": "Heavyweight retro-sci-fi bass architecture built for the main floor.",
+    "group": "fighters",
+    "portrait": "tex/characters/purple-nebula-sub.jpg"
+  },
+  {
+    "id": "purple-pixel-woofer",
+    "name": "8-Bit Woofer",
+    "title": "Purplesound · Fighter",
+    "tagline": "Arcade chip-tune arps wired straight to the subwoofer.",
+    "group": "fighters",
+    "portrait": "tex/characters/purple-pixel-woofer.jpg"
+  },
+  {
+    "id": "synthwave-cassette",
+    "name": "Cassette Deck",
+    "title": "Synthwave · Fighter",
+    "tagline": "Side B, and the tape is still good.",
+    "group": "fighters",
+    "portrait": "tex/characters/synthwave-cassette.jpg"
+  },
+  {
+    "id": "synthwave-diner",
+    "name": "Neon Diner",
+    "title": "Synthwave · Fighter",
+    "tagline": "The booth at the end of the interstate.",
+    "group": "fighters",
+    "portrait": "tex/characters/synthwave-diner.jpg"
+  },
+  {
+    "id": "synthwave-grid",
+    "name": "Grid Runner",
+    "title": "Synthwave · Fighter",
+    "tagline": "The horizon is a wireframe and you are on it.",
+    "group": "fighters",
+    "portrait": "tex/characters/synthwave-grid.jpg"
+  },
+  {
+    "id": "synthwave-outrun",
+    "name": "Outrun",
+    "title": "Synthwave · Fighter",
+    "tagline": "Chrome, grid, and the long road home.",
+    "group": "fighters",
+    "portrait": "tex/characters/synthwave-outrun.jpg"
+  },
+  {
+    "id": "techno-303",
+    "name": "Three-Oh-Three",
+    "title": "Techno · Fighter",
+    "tagline": "One filter, three knobs, no mercy.",
+    "group": "fighters",
+    "portrait": "tex/characters/techno-303.jpg"
+  },
+  {
+    "id": "techno-boiler",
+    "name": "Boiler Room",
+    "title": "Techno · Fighter",
+    "tagline": "The temperature is part of the track.",
+    "group": "fighters",
+    "portrait": "tex/characters/techno-boiler.jpg"
+  },
+  {
+    "id": "techno-console",
+    "name": "Console",
+    "title": "Techno · Fighter",
+    "tagline": "Patch cables in the teeth, sliders on the gloves.",
+    "group": "fighters",
+    "portrait": "tex/characters/techno-console.jpg"
+  },
+  {
+    "id": "techno-grey",
+    "name": "Grey Room",
+    "title": "Techno · Fighter",
+    "tagline": "No lights, no talk, all night.",
+    "group": "fighters",
+    "portrait": "tex/characters/techno-grey.jpg"
+  },
+  {
+    "id": "th-afterhours-bouncer",
+    "name": "After-Hours Bouncer",
+    "title": "Tech-house · Fighter",
+    "tagline": "The last one in still shuffles.",
+    "group": "fighters",
+    "portrait": "tex/characters/th-afterhours-bouncer.jpg"
+  },
+  {
+    "id": "th-condiment-slide",
+    "name": "Condiment Slide",
+    "title": "Tech-house · Fighter",
+    "tagline": "Low, slow, and across the whole floor.",
+    "group": "fighters",
+    "portrait": "tex/characters/th-condiment-slide.jpg"
+  },
+  {
+    "id": "th-dish-pit-groove",
+    "name": "Dish Pit Groove",
+    "title": "Tech-house · Fighter",
+    "tagline": "The last order's already cooking.",
+    "group": "fighters",
+    "portrait": "tex/characters/th-dish-pit-groove.jpg"
+  },
+  {
+    "id": "th-mop-bucket",
+    "name": "Mop Bucket",
+    "title": "Tech-house · Fighter",
+    "tagline": "Two steps, and the floor is the dance floor.",
+    "group": "fighters",
+    "portrait": "tex/characters/th-mop-bucket.jpg"
+  },
+  {
+    "id": "ug-block-sound",
+    "name": "Block Sound",
+    "title": "Uk-grime · Fighter",
+    "tagline": "The whole tower is the speaker.",
+    "group": "fighters",
+    "portrait": "tex/characters/ug-block-sound.jpg"
+  },
+  {
+    "id": "ug-estate-eski",
+    "name": "Estate Eski",
+    "title": "Uk-grime · Fighter",
+    "tagline": "Cold open, eight bars, no mercy.",
+    "group": "fighters",
+    "portrait": "tex/characters/ug-estate-eski.jpg"
+  },
+  {
+    "id": "ug-rinse-cycle",
+    "name": "Rinse Cycle",
+    "title": "Uk-grime · Fighter",
+    "tagline": "Spits clean, finishes dirty.",
+    "group": "fighters",
+    "portrait": "tex/characters/ug-rinse-cycle.jpg"
+  },
+  {
+    "id": "ug-sixteen-bars",
+    "name": "Sixteen Bars",
+    "title": "Uk-grime · Fighter",
+    "tagline": "Takes the whole mic and keeps it.",
+    "group": "fighters",
+    "portrait": "tex/characters/ug-sixteen-bars.jpg"
+  },
+  {
+    "id": "wm-cimbalom-kid",
+    "name": "Cimbalom Kid",
+    "title": "World-montagem · Fighter",
+    "tagline": "Hammers the strings, then the opponent.",
+    "group": "fighters",
+    "portrait": "tex/characters/wm-cimbalom-kid.jpg"
+  },
+  {
+    "id": "wm-kantele-bass",
+    "name": "Kantele Bass",
+    "title": "World-montagem · Fighter",
+    "tagline": "Cold strings, hot tamborzao.",
+    "group": "fighters",
+    "portrait": "tex/characters/wm-kantele-bass.jpg"
+  },
+  {
+    "id": "wm-panduri-titan",
+    "name": "Panduri Titan",
+    "title": "World-montagem · Fighter",
+    "tagline": "The mountains sing and the dance floor answers.",
+    "group": "fighters",
+    "portrait": "tex/characters/wm-panduri-titan.jpg"
+  },
+  {
+    "id": "wm-saz-runner",
+    "name": "Saz Runner",
+    "title": "World-montagem · Fighter",
+    "tagline": "Plays the long neck like a short fuse.",
+    "group": "fighters",
+    "portrait": "tex/characters/wm-saz-runner.jpg"
+  },
+  {
+    "id": "breakout-boss-cctv",
+    "name": "The CCTV Operator",
+    "title": "Breakout Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/breakout-boss-cctv.jpg"
+  },
+  {
+    "id": "breakout-boss-matron",
+    "name": "Matron",
+    "title": "Breakout Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/breakout-boss-matron.jpg"
+  },
+  {
+    "id": "breakout-boss-screw",
+    "name": "The Night Screw",
+    "title": "Breakout Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/breakout-boss-screw.jpg"
+  },
+  {
+    "id": "breakout-boss-warden",
+    "name": "The Warden",
+    "title": "Breakout Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/breakout-boss-warden.jpg"
+  },
+  {
+    "id": "carpark-boss-clamper",
+    "name": "The Clamper",
+    "title": "Carpark Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/carpark-boss-clamper.jpg"
+  },
+  {
+    "id": "carpark-boss-lurker",
+    "name": "The Lift Lurker",
+    "title": "Carpark Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/carpark-boss-lurker.jpg"
+  },
+  {
+    "id": "carpark-boss-racer",
+    "name": "Dazza the Boy Racer",
+    "title": "Carpark Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/carpark-boss-racer.jpg"
+  },
+  {
+    "id": "carpark-boss-valet",
+    "name": "The Dodgy Valet",
+    "title": "Carpark Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/carpark-boss-valet.jpg"
+  },
+  {
+    "id": "cityhall-boss-clerk",
+    "name": "The Shredder Clerk",
+    "title": "Cityhall Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/cityhall-boss-clerk.jpg"
+  },
+  {
+    "id": "cityhall-boss-mayor",
+    "name": "The Mayor",
+    "title": "Cityhall Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/cityhall-boss-mayor.jpg"
+  },
+  {
+    "id": "cityhall-boss-speaker",
+    "name": "The Speaker",
+    "title": "Cityhall Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/cityhall-boss-speaker.jpg"
+  },
+  {
+    "id": "cityhall-boss-spin",
+    "name": "The Spin Doctor",
+    "title": "Cityhall Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/cityhall-boss-spin.jpg"
+  },
+  {
+    "id": "club-boss-carol",
+    "name": "Coat-Check Carol",
+    "title": "Club Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/club-boss-carol.jpg"
+  },
+  {
+    "id": "club-boss-dj",
+    "name": "DJ Tinnitus",
+    "title": "Club Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/club-boss-dj.jpg"
+  },
+  {
+    "id": "club-boss-steve",
+    "name": "No-Spray-No-Lay Steve",
+    "title": "Club Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/club-boss-steve.jpg"
+  },
+  {
+    "id": "club-boss-tony",
+    "name": "Big Tony",
+    "title": "Club Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/club-boss-tony.jpg"
+  },
+  {
+    "id": "diner-boss-cook",
+    "name": "The Short-Order Cook",
+    "title": "Diner Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/diner-boss-cook.jpg"
+  },
+  {
+    "id": "diner-boss-owner",
+    "name": "The Owner",
+    "title": "Diner Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/diner-boss-owner.jpg"
+  },
+  {
+    "id": "diner-boss-regular",
+    "name": "The Regular",
+    "title": "Diner Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/diner-boss-regular.jpg"
+  },
+  {
+    "id": "diner-boss-trough",
+    "name": "The Trough Lurker",
+    "title": "Diner Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/diner-boss-trough.jpg"
+  },
+  {
+    "id": "laundromat-boss-agitator",
+    "name": "The Agitator",
+    "title": "Laundromat Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/laundromat-boss-agitator.jpg"
+  },
+  {
+    "id": "laundromat-boss-attendant",
+    "name": "The Night Attendant",
+    "title": "Laundromat Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/laundromat-boss-attendant.jpg"
+  },
+  {
+    "id": "laundromat-boss-comforter",
+    "name": "The Comforter",
+    "title": "Laundromat Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/laundromat-boss-comforter.jpg"
+  },
+  {
+    "id": "laundromat-boss-quarter_man",
+    "name": "The Quarter Man",
+    "title": "Laundromat Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/laundromat-boss-quarter_man.jpg"
+  },
+  {
+    "id": "office-boss-board",
+    "name": "The Board",
+    "title": "Office Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/office-boss-board.jpg"
+  },
+  {
+    "id": "office-boss-dennis",
+    "name": "Head of Security Dennis",
+    "title": "Office Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/office-boss-dennis.jpg"
+  },
+  {
+    "id": "office-boss-micromanager",
+    "name": "The Micromanager",
+    "title": "Office Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/office-boss-micromanager.jpg"
+  },
+  {
+    "id": "office-boss-rex",
+    "name": "Rex Bonus, the CEO",
+    "title": "Office Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/office-boss-rex.jpg"
+  },
+  {
+    "id": "prison-boss-booking",
+    "name": "The Booking Sergeant",
+    "title": "Prison Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/prison-boss-booking.jpg"
+  },
+  {
+    "id": "prison-boss-escort",
+    "name": "The Escort",
+    "title": "Prison Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/prison-boss-escort.jpg"
+  },
+  {
+    "id": "prison-boss-mags",
+    "name": "Big Mags",
+    "title": "Prison Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/prison-boss-mags.jpg"
+  },
+  {
+    "id": "prison-boss-riot",
+    "name": "The Riot Sergeant",
+    "title": "Prison Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/prison-boss-riot.jpg"
+  },
+  {
+    "id": "street-boss-busker",
+    "name": "The Busker",
+    "title": "Street Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/street-boss-busker.jpg"
+  },
+  {
+    "id": "street-boss-foreman",
+    "name": "The Foreman",
+    "title": "Street Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/street-boss-foreman.jpg"
+  },
+  {
+    "id": "street-boss-kebab_king",
+    "name": "The Kebab King",
+    "title": "Street Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/street-boss-kebab_king.jpg"
+  },
+  {
+    "id": "street-boss-sweeper",
+    "name": "The Street-Sweeper",
+    "title": "Street Boss",
+    "tagline": "",
+    "group": "bosses",
+    "portrait": "tex/characters/street-boss-sweeper.jpg"
+  },
+  {
+    "id": "breakout-patron-bagman",
+    "name": "The Bagman",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-bagman.jpg"
+  },
+  {
+    "id": "breakout-patron-comms",
+    "name": "The Comms Officer",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-comms.jpg"
+  },
+  {
+    "id": "breakout-patron-electrician",
+    "name": "The Night Electrician",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-electrician.jpg"
+  },
+  {
+    "id": "breakout-patron-handler",
+    "name": "The Dog Handler With No Dog",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-handler.jpg"
+  },
+  {
+    "id": "breakout-patron-malingerer",
+    "name": "The Infirmary Malingerer",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-malingerer.jpg"
+  },
+  {
+    "id": "breakout-patron-orderly",
+    "name": "The Night Orderly",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-orderly.jpg"
+  },
+  {
+    "id": "breakout-patron-pharmacist",
+    "name": "The Night Pharmacist",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-pharmacist.jpg"
+  },
+  {
+    "id": "breakout-patron-porter",
+    "name": "The Agency Porter",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-porter.jpg"
+  },
+  {
+    "id": "breakout-patron-secretary",
+    "name": "The Warden's Secretary",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-secretary.jpg"
+  },
+  {
+    "id": "breakout-patron-seg",
+    "name": "The Seg Long-Termer",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-seg.jpg"
+  },
+  {
+    "id": "breakout-patron-shoeshine",
+    "name": "The Shoe-Shine Trusty",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-shoeshine.jpg"
+  },
+  {
+    "id": "breakout-patron-tornado",
+    "name": "The Tornado Officer",
+    "title": "Breakout Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/breakout-patron-tornado.jpg"
+  },
+  {
+    "id": "carpark-patron-guard",
+    "name": "The Night Guard",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-guard.jpg"
+  },
+  {
+    "id": "carpark-patron-installer",
+    "name": "The Alarm Fitter",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-installer.jpg"
+  },
+  {
+    "id": "carpark-patron-learner",
+    "name": "The Learner Driver",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-learner.jpg"
+  },
+  {
+    "id": "carpark-patron-liftengineer",
+    "name": "The Lift Engineer",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-liftengineer.jpg"
+  },
+  {
+    "id": "carpark-patron-livestream",
+    "name": "The Meet Girl",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-livestream.jpg"
+  },
+  {
+    "id": "carpark-patron-meetman",
+    "name": "The Loudest Exhaust",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-meetman.jpg"
+  },
+  {
+    "id": "carpark-patron-passenger",
+    "name": "Dazza's Passenger",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-passenger.jpg"
+  },
+  {
+    "id": "carpark-patron-recovery",
+    "name": "The Recovery Driver",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-recovery.jpg"
+  },
+  {
+    "id": "carpark-patron-shopper",
+    "name": "The Lost Shopper",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-shopper.jpg"
+  },
+  {
+    "id": "carpark-patron-taxi",
+    "name": "The Taxi Driver",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-taxi.jpg"
+  },
+  {
+    "id": "carpark-patron-ticketmachine",
+    "name": "The Ticket-Machine Woman",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-ticketmachine.jpg"
+  },
+  {
+    "id": "carpark-patron-weddingguest",
+    "name": "The Wedding Guest",
+    "title": "Carpark Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/carpark-patron-weddingguest.jpg"
+  },
+  {
+    "id": "cityhall-patron-archivist",
+    "name": "The Archive Porter",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-archivist.jpg"
+  },
+  {
+    "id": "cityhall-patron-cameraman",
+    "name": "The TV Cameraman",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-cameraman.jpg"
+  },
+  {
+    "id": "cityhall-patron-chauffeur",
+    "name": "The Mayor's Chauffeur",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-chauffeur.jpg"
+  },
+  {
+    "id": "cityhall-patron-correspondent",
+    "name": "The Political Correspondent",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-correspondent.jpg"
+  },
+  {
+    "id": "cityhall-patron-councillor",
+    "name": "The Councillor",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-councillor.jpg"
+  },
+  {
+    "id": "cityhall-patron-florist",
+    "name": "The Florist",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-florist.jpg"
+  },
+  {
+    "id": "cityhall-patron-foi",
+    "name": "The Freedom-of-Information Researcher",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-foi.jpg"
+  },
+  {
+    "id": "cityhall-patron-heckler",
+    "name": "The Gallery Heckler",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-heckler.jpg"
+  },
+  {
+    "id": "cityhall-patron-macebearer",
+    "name": "The Mace-Bearer",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-macebearer.jpg"
+  },
+  {
+    "id": "cityhall-patron-reporter",
+    "name": "The Work-Experience Reporter",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-reporter.jpg"
+  },
+  {
+    "id": "cityhall-patron-shredder",
+    "name": "The Clerk's Assistant",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-shredder.jpg"
+  },
+  {
+    "id": "cityhall-patron-speechwriter",
+    "name": "The Speechwriter",
+    "title": "Cityhall Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/cityhall-patron-speechwriter.jpg"
+  },
+  {
+    "id": "club-patron-attendant",
+    "name": "The Toilet Attendant",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-attendant.jpg"
+  },
+  {
+    "id": "club-patron-bottlegirl",
+    "name": "The Bottle Girl",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-bottlegirl.jpg"
+  },
+  {
+    "id": "club-patron-bouncer",
+    "name": "The Bouncer",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-bouncer.jpg"
+  },
+  {
+    "id": "club-patron-dryerhog",
+    "name": "The Hand-Dryer Hog",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-dryerhog.jpg"
+  },
+  {
+    "id": "club-patron-footballer",
+    "name": "The Reserve-Team Footballer",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-footballer.jpg"
+  },
+  {
+    "id": "club-patron-hugger",
+    "name": "The Shirtless Hugger",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-hugger.jpg"
+  },
+  {
+    "id": "club-patron-lostticket",
+    "name": "The Lost-Ticket Man",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-lostticket.jpg"
+  },
+  {
+    "id": "club-patron-minder",
+    "name": "Tony's Minder",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-minder.jpg"
+  },
+  {
+    "id": "club-patron-ravedad",
+    "name": "The Rave Dad",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-ravedad.jpg"
+  },
+  {
+    "id": "club-patron-raver",
+    "name": "The Five-AM Raver",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-raver.jpg"
+  },
+  {
+    "id": "club-patron-selfie",
+    "name": "The Mirror Girl",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-selfie.jpg"
+  },
+  {
+    "id": "club-patron-uvpaint",
+    "name": "The UV Face-Painter",
+    "title": "Club Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/club-patron-uvpaint.jpg"
+  },
+  {
+    "id": "diner-patron-biker",
+    "name": "The Biker",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-biker.jpg"
+  },
+  {
+    "id": "diner-patron-dishie",
+    "name": "The Dishie",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-dishie.jpg"
+  },
+  {
+    "id": "diner-patron-insomniac",
+    "name": "The Insomniac",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-insomniac.jpg"
+  },
+  {
+    "id": "diner-patron-inspector",
+    "name": "The Inspector",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-inspector.jpg"
+  },
+  {
+    "id": "diner-patron-trucker",
+    "name": "The Trucker",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-trucker.jpg"
+  },
+  {
+    "id": "diner-patron-waitress",
+    "name": "The Waitress",
+    "title": "Diner Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/diner-patron-waitress.jpg"
+  },
+  {
+    "id": "laundromat-patron-coinbox",
+    "name": "The Coin-Box Lad",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-coinbox.jpg"
+  },
+  {
+    "id": "laundromat-patron-commuter",
+    "name": "The Night-Bus Commuter",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-commuter.jpg"
+  },
+  {
+    "id": "laundromat-patron-crisps",
+    "name": "The Big-Crisps Man",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-crisps.jpg"
+  },
+  {
+    "id": "laundromat-patron-dot",
+    "name": "Dot",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-dot.jpg"
+  },
+  {
+    "id": "laundromat-patron-fresher",
+    "name": "The Fresher",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-fresher.jpg"
+  },
+  {
+    "id": "laundromat-patron-inlaw",
+    "name": "The Owner's Brother-in-Law",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-inlaw.jpg"
+  },
+  {
+    "id": "laundromat-patron-kitman",
+    "name": "The Kit Man",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-kitman.jpg"
+  },
+  {
+    "id": "laundromat-patron-rider",
+    "name": "The Delivery Rider",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-rider.jpg"
+  },
+  {
+    "id": "laundromat-patron-scrubs",
+    "name": "The Scrubs Shift-Worker",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-scrubs.jpg"
+  },
+  {
+    "id": "laundromat-patron-servicewash",
+    "name": "The Service-Wash Lady",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-servicewash.jpg"
+  },
+  {
+    "id": "laundromat-patron-sixbag",
+    "name": "The Six-Bag Dad",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-sixbag.jpg"
+  },
+  {
+    "id": "laundromat-patron-vanman",
+    "name": "The Man With a Van",
+    "title": "Laundromat Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/laundromat-patron-vanman.jpg"
+  },
+  {
+    "id": "office-patron-caterer",
+    "name": "The Breakfast Caterer",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-caterer.jpg"
+  },
+  {
+    "id": "office-patron-cleaner",
+    "name": "The Night Cleaner",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-cleaner.jpg"
+  },
+  {
+    "id": "office-patron-consultant",
+    "name": "The Consultant",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-consultant.jpg"
+  },
+  {
+    "id": "office-patron-courier",
+    "name": "The Courier",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-courier.jpg"
+  },
+  {
+    "id": "office-patron-finance",
+    "name": "The Five-AM Finance Bro",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-finance.jpg"
+  },
+  {
+    "id": "office-patron-intern",
+    "name": "The Graduate Intern",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-intern.jpg"
+  },
+  {
+    "id": "office-patron-itguy",
+    "name": "The IT Guy",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-itguy.jpg"
+  },
+  {
+    "id": "office-patron-minutes",
+    "name": "The Minute-Taker",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-minutes.jpg"
+  },
+  {
+    "id": "office-patron-pa",
+    "name": "The CEO's PA",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-pa.jpg"
+  },
+  {
+    "id": "office-patron-pilot",
+    "name": "Rex's Pilot",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-pilot.jpg"
+  },
+  {
+    "id": "office-patron-receptionist",
+    "name": "The Receptionist",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-receptionist.jpg"
+  },
+  {
+    "id": "office-patron-turnstile",
+    "name": "The Turnstile Guard",
+    "title": "Office Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/office-patron-turnstile.jpg"
+  },
+  {
+    "id": "prison-patron-baron",
+    "name": "The Tobacco Baron",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-baron.jpg"
+  },
+  {
+    "id": "prison-patron-escortmate",
+    "name": "The Escort's Partner",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-escortmate.jpg"
+  },
+  {
+    "id": "prison-patron-faredodger",
+    "name": "The Fare Dodger",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-faredodger.jpg"
+  },
+  {
+    "id": "prison-patron-firsttimer",
+    "name": "The First-Timer",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-firsttimer.jpg"
+  },
+  {
+    "id": "prison-patron-funeral",
+    "name": "The Day-Release Mourner",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-funeral.jpg"
+  },
+  {
+    "id": "prison-patron-gardener",
+    "name": "The Prison Gardener",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-gardener.jpg"
+  },
+  {
+    "id": "prison-patron-lifer",
+    "name": "The E-List Lifer",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-lifer.jpg"
+  },
+  {
+    "id": "prison-patron-officer",
+    "name": "The Landing Officer",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-officer.jpg"
+  },
+  {
+    "id": "prison-patron-property",
+    "name": "The Property Officer",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-property.jpg"
+  },
+  {
+    "id": "prison-patron-remand",
+    "name": "The Remand Kid",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-remand.jpg"
+  },
+  {
+    "id": "prison-patron-runner",
+    "name": "The Yard Runner",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-runner.jpg"
+  },
+  {
+    "id": "prison-patron-solicitor",
+    "name": "The Duty Solicitor",
+    "title": "Prison Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/prison-patron-solicitor.jpg"
+  },
+  {
+    "id": "street-patron-apprentice",
+    "name": "The Apprentice",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-apprentice.jpg"
+  },
+  {
+    "id": "street-patron-backpacker",
+    "name": "The Backpacker",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-backpacker.jpg"
+  },
+  {
+    "id": "street-patron-bestman",
+    "name": "The Best Man",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-bestman.jpg"
+  },
+  {
+    "id": "street-patron-binlorry",
+    "name": "The Bin-Lorry Driver",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-binlorry.jpg"
+  },
+  {
+    "id": "street-patron-burgervan",
+    "name": "The Burger-Van Woman",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-burgervan.jpg"
+  },
+  {
+    "id": "street-patron-challenge",
+    "name": "The Mega-Doner Challenger",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-challenge.jpg"
+  },
+  {
+    "id": "street-patron-hen",
+    "name": "The Hen-Do Runaway",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-hen.jpg"
+  },
+  {
+    "id": "street-patron-lad",
+    "name": "The Kebab-Queue Lad",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-lad.jpg"
+  },
+  {
+    "id": "street-patron-navvy",
+    "name": "The Night-Shift Navvy",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-navvy.jpg"
+  },
+  {
+    "id": "street-patron-rickshaw",
+    "name": "The Rickshaw Rider",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-rickshaw.jpg"
+  },
+  {
+    "id": "street-patron-skater",
+    "name": "The Night Skater",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-skater.jpg"
+  },
+  {
+    "id": "street-patron-stopgo",
+    "name": "The Stop-Go Woman",
+    "title": "Street Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/street-patron-stopgo.jpg"
+  },
+  {
+    "id": "tower-patron-agent",
+    "name": "The Off-Plan Sales Agent",
+    "title": "Tower Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/tower-patron-agent.jpg"
+  },
+  {
+    "id": "tower-patron-builder",
+    "name": "The Man Who Wired It",
+    "title": "Tower Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/tower-patron-builder.jpg"
+  },
+  {
+    "id": "tower-patron-waiter",
+    "name": "The Launch-Party Waiter",
+    "title": "Tower Regular",
+    "tagline": "",
+    "group": "regulars",
+    "portrait": "tex/characters/tower-patron-waiter.jpg"
+  },
+  {
+    "id": "besieger-rabble",
+    "name": "Besieger Sapper (Sump Trench-Breaker)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-baron",
+    "name": "Industrialist Baron",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-bouncer",
+    "name": "House Bouncer",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-captain_vane",
+    "name": "Commander Vane",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-cook",
+    "name": "Galley Butcher",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-croupier",
+    "name": "Monte Carlo Croupier",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-dandy",
+    "name": "Gilded Dandy",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-dowager",
+    "name": "Hysterical Dowager",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-officer",
+    "name": "Aeronaut Bridge Officer",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-stoker",
+    "name": "Boiler Stoker",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-stoker_chief",
+    "name": "Chief Engineer Murdoch",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "blimp-waiter",
+    "name": "Panicked Steward",
+    "title": "the airship Benevolence",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "captain-guard",
+    "name": "Captain Gault (Steam Boiler Captain)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "castle-crossbow",
+    "name": "Wall Crossbowman (Pneumatic Sniper)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "castle-levy",
+    "name": "Conscripted Peasant (Soot Stoker)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "castle-potboy",
+    "name": "Kitchen Scullion (Grease Monkey)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "castle-sergeant",
+    "name": "Sergeant Hal (Trench Overseer)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "castle-shieldman",
+    "name": "Iron Pavisier (Furnace Bulwark)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "drunk-knight",
+    "name": "Sir Balin the Unsober (Tipsy Mechanoid)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "kings-champion",
+    "name": "Sir Guy of the Standard (Clockwork Paladin)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "man-at-arms",
+    "name": "Castle Man-at-Arms (Steam Constabulary)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "royal-guard",
+    "name": "Royal Halberdier (Steam Gendarme)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  },
+  {
+    "id": "the-king",
+    "name": "King Aldous IV (Clockwork Monarch)",
+    "title": "the castle under siege",
+    "tagline": "",
+    "group": "special",
+    "portrait": ""
+  }
+];
+
+    let currentFighter = ROSTER[0];
+    let currentModelType = "rigged";
+    let activeGroup = "all";
+    let searchQuery = "";
+    const viewer = document.getElementById("rigViewer");
+    const rosterList = document.getElementById("rosterList");
+
+    function initialsOf(name) {
+      return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+    }
+
+    function renderRoster() {
+      const q = searchQuery.trim().toLowerCase();
+      rosterList.innerHTML = "";
+      let shown = 0;
+      for (const f of ROSTER) {
+        if (activeGroup !== "all" && f.group !== activeGroup) continue;
+        if (q && !f.name.toLowerCase().includes(q) && !f.id.toLowerCase().includes(q) && !f.title.toLowerCase().includes(q)) continue;
+        shown++;
+        const card = document.createElement("div");
+        card.className = "roster-card" + (f.id === currentFighter.id ? " active" : "");
+        card.id = "card-" + f.id;
+        card.onclick = () => selectFighter(f.id);
+        const avatar = f.portrait
+          ? '<img src="' + f.portrait + '" alt="' + f.name.replace(/"/g, '&quot;') + '" loading="lazy">'
+          : '<div class="avatar-fallback">' + initialsOf(f.name) + '</div>';
+        card.innerHTML = avatar +
+          '<div class="card-info">' +
+          '<div class="card-name"></div>' +
+          '<div class="card-title"></div>' +
+          '</div>';
+        card.querySelector(".card-name").textContent = f.name;
+        card.querySelector(".card-title").textContent = f.title;
+        rosterList.appendChild(card);
+      }
+      document.getElementById("rosterCount").textContent = "Showing " + shown + " of " + ROSTER.length + " rigged 3D characters.";
+    }
+
+    function selectFighter(id) {
+      const f = ROSTER.find(x => x.id === id);
+      if (!f) return;
+      currentFighter = f;
+
+      document.querySelectorAll(".roster-card").forEach(c => c.classList.remove("active"));
+      const card = document.getElementById("card-" + f.id);
+      if (card) card.classList.add("active");
+
+      document.getElementById("badgeName").textContent = f.name;
+      document.getElementById("badgeTitle").textContent = f.tagline ? (f.title + " · " + f.tagline) : f.title;
+      document.getElementById("specId").textContent = f.id;
+
+      updateModelSrc();
+
+      const u = new URL(window.location);
+      u.searchParams.set("char", f.id);
+      window.history.replaceState({}, "", u);
+    }
+
+    function setModelType(type) {
+      currentModelType = type;
+      document.getElementById("btnRigged").classList.toggle("active", type === "rigged");
+      document.getElementById("btnBody").classList.toggle("active", type === "body");
+      document.getElementById("specType").textContent = type === "rigged" ? "Rigged GLB" : "Solid Body Mesh";
+      updateModelSrc();
+    }
+
+    function updateModelSrc() {
+      const suffix = currentModelType === "rigged" ? "_rigged.glb" : "_body.glb";
+      const path = "models/characters/" + currentFighter.id + suffix + "?v=" + Date.now();
+      viewer.src = path;
+    }
+
+    function toggleAutoRotate() {
+      viewer.autoRotate = !viewer.autoRotate;
+      document.getElementById("btnAutoRotate").classList.toggle("active", viewer.autoRotate);
+    }
+
+    function setAngle(orbit) {
+      viewer.cameraOrbit = orbit;
+    }
+
+    function resetView() {
+      viewer.cameraOrbit = "0deg 78deg 3.5m";
+      viewer.fieldOfView = "32deg";
+      if (!viewer.autoRotate) toggleAutoRotate();
+    }
+
+    document.getElementById("rosterSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderRoster();
+    });
+
+    document.getElementById("filterRow").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-pill");
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll(".filter-pill").forEach(b => b.classList.toggle("active", b === btn));
+      renderRoster();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      const charParam = params.get("char");
+      if (charParam && ROSTER.some(f => f.id === charParam)) {
+        currentFighter = ROSTER.find(f => f.id === charParam);
+      }
+      renderRoster();
+      selectFighter(currentFighter.id);
+      if (params.get("mesh") === "body") {
+        setModelType("body");
+      }
+    });
+  </script>
+</body>
+</html>
