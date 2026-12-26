@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Buff Squad Soundtrack</title>
+    <meta name="description" content="Every record in the Buff Squad Soundtrack, one after another: the Playbill, then the genres, each from its slowest track to its fastest." />
+    <meta name="theme-color" content="#f4f5f6" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M22 0H100V78L78 100H0V22z' fill='%230b0c0f'/%3E%3Cpath d='M25 7H93V75L75 93H7V25z' fill='%23fff'/%3E%3Ccircle cx='50' cy='50' r='35' fill='%230b0c0f'/%3E%3Ccircle cx='50' cy='50' r='15' fill='%23ff4b00'/%3E%3Ccircle cx='50' cy='50' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="../assets/tapeArt-7cMk5eU0.js"></script>
+    <script type="module" crossorigin src="../assets/music-BLZqK_fk.js"></script>
+    <link rel="stylesheet" crossorigin href="../assets/tapeArt-DIfcP26D.css">
+    <link rel="stylesheet" crossorigin href="../assets/music-BhxlL7x5.css">
+  </head>
+  <body class="wl-s">
+    <!-- the sleeve of the record that is on: beside the crate in a wide window, a bar at the foot of a narrow one, which opens to fill it -->
+    <section class="deck" id="deck" aria-label="Now playing">
+      <div class="sleeve wl-plate">
+        <div class="cover" id="cover" aria-hidden="true">
+          <span class="big" id="cover-mark"></span>
+          <img id="cover-art" alt="" draggable="false" />
+          <span class="tempo wl-plate" id="cover-tempo" hidden><b class="wl-b"></b><i class="wl-t">BPM</i></span>
+          <span class="eq"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="name-bar"><span class="mark" id="now-mark"></span><b class="wl-b" id="now-shelf">Buff Squad</b></div>
+        <div class="now">
+          <h2 class="wl-b" id="now-title">Nothing playing</h2>
+          <p class="meta" id="now-meta">Press play, or pick any track.</p>
+        </div>
+        <div class="seek">
+          <div class="bar" id="bar" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00" tabindex="0">
+            <span class="code" id="code"></span>
+            <span class="code fill" id="fill"></span>
+            <i class="head"></i>
+          </div>
+          <div class="times wl-t"><span id="elapsed">0:00</span><span id="total">0:00</span></div>
+        </div>
+        <div class="controls">
+          <button id="prev" type="button" class="wl-plate" title="The track before this one" aria-label="The track before this one"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4v18H3zM21 3v18L8 12z" /></svg></button>
+          <button id="play" type="button" class="wl-plate"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v20l16-10z" /></svg><span class="wl-b">Play the crate</span></button>
+          <button id="next" type="button" class="wl-plate" title="The next track" aria-label="The next track"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3h4v18h-4zM3 3v18l13-9z" /></svg></button>
+        </div>
+        <div class="extras wl-t">
+          <button id="repeat" type="button" class="wl-plate" title="Start the crate again when it runs out" aria-pressed="false"><svg class="ic line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11V6H20M16.5 2 20.5 6l-4 4M19.5 13v5H4M7.5 14l-4 4 4 4" /></svg><span>Repeat</span></button>
+          <button id="shuffle" type="button" class="wl-plate" title="Play the crate in a random order" aria-pressed="false"><svg class="ic line" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 6H7l9 12h5M1.5 18H7l2.3-3.1M13.7 9.1 16 6h5M18 2l4 4-4 4M18 14l4 4-4 4" /></svg><span>Shuffle</span></button>
+          <div class="now-votes" id="now-votes"></div>
+          <button id="permalink" type="button" class="wl-plate" title="Copy a link to this song" aria-label="Copy a link to this song" disabled><svg class="ic line" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 15.5l7-7M7.5 10.5 3.5 14.5v6h6l4-4M10.5 7.5l4-4h6v6l-4 4" /></svg><span>Link</span></button>
+        </div>
+        <label class="level wl-t">Level <input id="level" type="range" min="0" max="200" value="160" /></label>
+        <p class="note" id="note" role="status"></p>
+        <button id="deck-more" type="button" aria-expanded="false" aria-controls="deck" aria-label="Open the player"><svg class="ic line" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l9-9 9 9" /></svg></button>
+      </div>
+    </section>
+
+    <div class="crate" id="crate">
+      <header>
+        <h1>Buff Squad Soundtrack</h1>
+        <p class="counts wl-t" id="counts">Loading the crate&hellip;</p>
+        <p class="lede">
+          Every record <em>Buff Squad</em> has, one song after another: the Playbill, then
+          the genres, each from its slowest track to its fastest. Levelled the way the game
+          levels its music.
+        </p>
+        <p class="version" id="version" hidden></p>
+      </header>
+
+      <div class="finder" id="finder">
+        <div class="search wl-plate">
+          <svg class="ic line" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h.01a7 7 0 1 1-.02 0zM15 15l7 7" /></svg>
+          <input id="search" type="search" placeholder="Search" aria-label="Search the crate" />
+          <kbd class="wl-t" aria-hidden="true">/</kbd>
+        </div>
+        <button id="saved-only" type="button" class="wl-plate wl-t" title="Play only the songs downloaded to this device: no mobile data" aria-pressed="false" hidden>Downloaded only</button>
+        <nav class="tabs" id="tabs" aria-label="Genres, from the slowest to the fastest"></nav>
+      </div>
+
+      <main id="shelves"></main>
+      <p class="none" id="none" hidden>No track in the crate matches that.</p>
+
+      <footer>
+        <p class="wl-keys">
+          <span><kbd>Space</kbd> play and pause</span><span><kbd>&#9668;</kbd><kbd>&#9658;</kbd> step through the crate</span><span><kbd>/</kbd> search</span>
+        </p>
+        <p>
+          The soundtrack is a folder tree: every file in <code>public/music/</code> is a track
+          (<code>src/render/musicLibrary.ts</code>). The audition pile in
+          <code>public/music/candidates/</code> is not in the crate - the game never plays it.
+        </p>
+      </footer>
+    </div>
+
+  </body>
+</html>

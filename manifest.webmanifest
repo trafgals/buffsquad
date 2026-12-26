@@ -1,0 +1,19 @@
+{
+  "name": "Buff Squad",
+  "short_name": "Buff Squad",
+  "description": "Buff Squad: a four-player co-op rave brawler in an all-night neon diner.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M22 0H100V78L78 100H0V22z' fill='%230b0c0f'/%3E%3Cpath d='M25 7H93V75L75 93H7V25z' fill='%23ff4b00'/%3E%3Cpath d='M0 3H3.9V0H0V6H2.7L3.9 4.8V3' transform='translate(32.45 23) scale(9)' fill='none' stroke='%230b0c0f' stroke-width='1.55'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
